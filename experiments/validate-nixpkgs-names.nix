@@ -11,15 +11,26 @@
 # the old existence-only check said "resolves" right up until modules/nixos.nix actually built
 # `fonts.packages` and hit the throw for real (caught 2026-08-03 against a post-rename pin). A
 # `mkOption`/attrset key can exist and still not be a package; only forcing the value tells you.
-{ nixpkgs ? <nixpkgs> }:
+{
+  nixpkgs ? <nixpkgs>,
+  # Passed explicitly by checks/default.nix (which imports this file so `nix flake check`
+  # covers it); defaults to the ambient system for the standalone `nix-instantiate` use above.
+  system ? builtins.currentSystem,
+}:
 let
-  pkgs = import nixpkgs { config.allowUnfree = true; };
+  pkgs = import nixpkgs {
+    inherit system;
+    config.allowUnfree = true;
+  };
   lib = pkgs.lib;
   cat = import ../lib/fonts.nix { };
   all = lib.flatten (map lib.attrValues (lib.attrValues cat));
   named = lib.filter (f: f.nixpkgs != null) all;
-  resolves = f:
-    let path = lib.splitString "." f.nixpkgs; in
+  resolves =
+    f:
+    let
+      path = lib.splitString "." f.nixpkgs;
+    in
     lib.hasAttrByPath path pkgs
     && (builtins.tryEval (builtins.seq (lib.getAttrFromPath path pkgs) true)).success;
 in

@@ -37,6 +37,55 @@ It exists in three forms:
 Every font is selected explicitly by the operator, never defaulted. An empty selection is a
 legitimate answer — for a machine that never reads a visual document.
 
+## Quickstart (consumer)
+
+```nix
+# flake.nix (consumer side)
+{
+  inputs.nixfont.url = "git+https://git.corbet.ch/corbet-nix/nixfont-corbet-ch?allRefs=1";
+
+  outputs = { self, nixpkgs, nixfont, ... }: {
+    nixosConfigurations.example-host = nixpkgs.lib.nixosSystem {
+      modules = [ nixfont.nixosModules.default ./configuration.nix ];
+    };
+  };
+}
+```
+
+```nix
+# configuration.nix (NixOS)
+nixfont.ui = [ "inter" ];
+nixfont.mono = [ "geist-mono" ];
+nixfont.defaults.sans = "Inter";
+nixfont.defaults.monospace = "Geist Mono";
+```
+
+Arch / system-manager consumers import `nixfont.systemManagerModules.default`
+instead, then feed `config.nixfont.archPackages` and `config.nixfont.aurPackages`
+to the host's own reconciler
+(e.g. `nixarch.packages.pacman = config.nixfont.archPackages;`).
+
+## Outputs
+
+| Output | Provides |
+|---|---|
+| `nixosModules.nixfont` | Platform-neutral policy, selection, and fontconfig emission (`modules/nixfont.nix`) |
+| `nixosModules.default` / `.install` | NixOS backend — installs via `fonts.packages` (`modules/nixos.nix`) |
+| `systemManagerModules.nixfont` / `.default` | Arch backend — publishes `nixfont.archPackages` / `.aurPackages` (`modules/arch.nix`) |
+| `lib.catalogue` | The font catalogue: one entry per selectable family (`lib/fonts.nix`) |
+| `checks` | Eval-time regression tests (`nix flake check`) |
+
+## Options
+
+`nixfont.ui` / `.mono` / `.document` / `.coverage` select families by catalogue
+key; `nixfont.defaults.{sans,serif,monospace,emoji}` name the fontconfig
+families those generics resolve to; `nixfont.archProvidedElsewhere` records
+pacman names some other package on the box already ships (each with its reason).
+Read-only resolution the backends consume: `nixfont.selected`,
+`.selectedFamilies`, `.unmatchedDefaults`, `.archPackages`, `.aurPackages`,
+`.unavailableOnNixos`, `.fontconfig`. Full descriptions live on the options
+themselves in `modules/nixfont.nix`.
+
 ## What it explicitly does not own
 
 - **Font rendering or hinting.** How Cairo or Freetype actually draws glyphs belongs to the
@@ -68,6 +117,17 @@ legitimate answer — for a machine that never reads a visual document.
 **Arch / CachyOS (via system-manager):** Publishes `nixfont.archPackages` and `nixfont.aurPackages`
 for the host's reconciler to consume. Generates fontconfig XML as a plain file in `/etc/fonts/conf.d/`.
 Cannot install packages itself.
+
+## Status
+
+Implemented and checked: the policy module (`modules/nixfont.nix`), both
+backends (`modules/nixos.nix`, `modules/arch.nix`), and the catalogue
+(`lib/fonts.nix`), proven by eval-time regression tests (`checks/`, run under
+`nix flake check --no-build` — every assertion forced at evaluation, no
+build/VM checks in this repo) plus the nixpkgs name-resolution validator
+(`experiments/validate-nixpkgs-names.nix`, wired into `checks/` so a stale
+mapping fails the suite rather than waiting for someone to run the experiment
+by hand).
 
 ## Related projects
 

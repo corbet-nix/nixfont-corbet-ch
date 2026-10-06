@@ -29,8 +29,16 @@
 {
   # ── UI / interface ──────────────────────────────────────────────────────────────────────────
   ui = {
-    inter = { arch = "inter-font"; nixpkgs = "inter"; families = [ "Inter" ]; };
-    cantarell = { arch = "cantarell-fonts"; nixpkgs = "cantarell-fonts"; families = [ "Cantarell" ]; };
+    inter = {
+      arch = "inter-font";
+      nixpkgs = "inter";
+      families = [ "Inter" ];
+    };
+    cantarell = {
+      arch = "cantarell-fonts";
+      nixpkgs = "cantarell-fonts";
+      families = [ "Cantarell" ];
+    };
     # AUR otf-geist, NOT ttf-geist. Both build the same upstream Vercel/Basement Studio family,
     # but only one of them is what fontconfig actually resolves: `fc-match Geist` ->
     # Geist-Regular.otf (confirmed live, 2026-08-04, on a host with both ttf-geist and otf-geist
@@ -41,8 +49,17 @@
     # faces at all, inert. Both otf-geist and otf-geist-mono are AUR-only, confirmed via
     # `paru -Si otf-geist`/`otf-geist-mono` -> `Repository: aur` (no official Arch repo package
     # exists for either), matching the AUR flag ttf-geist already carried.
-    geist = { arch = "otf-geist"; nixpkgs = "geist-font"; aur = true; families = [ "Geist" ]; };
-    source-sans = { arch = "adobe-source-sans-fonts"; nixpkgs = "source-sans"; families = [ "Source Sans 3" ]; };
+    geist = {
+      arch = "otf-geist";
+      nixpkgs = "geist-font";
+      aur = true;
+      families = [ "Geist" ];
+    };
+    source-sans = {
+      arch = "adobe-source-sans-fonts";
+      nixpkgs = "source-sans";
+      families = [ "Source Sans 3" ];
+    };
     # AUR-only curated bundle: 40 Google Fonts hand-picked by Typewolf (typewolf.com/google-fonts)
     # for UI/branding work -- source-sans above is one of the 40 it also ships, which is why
     # `archProvidedElsewhere`'s own doc comment in modules/nixfont.nix already uses this exact
@@ -70,8 +87,13 @@
     # modules/nixfont.nix folds this into the exact same suppression `archProvidedElsewhere`
     # already drives, and only when typewolf itself is selected -- see that module's own comment.
     typewolf = {
-      arch = "ttf-google-fonts-typewolf"; nixpkgs = null; aur = true;
-      providesInstead = [ "source-sans" "source-serif" ];
+      arch = "ttf-google-fonts-typewolf";
+      nixpkgs = null;
+      aur = true;
+      providesInstead = [
+        "source-sans"
+        "source-serif"
+      ];
     };
   };
 
@@ -81,14 +103,31 @@
     # `fc-match "Geist Mono"` -> GeistMono-Regular.otf. See that entry's own comment for the full
     # reasoning (ttf-geist-mono shadowed by the OTF build; ttf-geist-mono-variable stays
     # undeclared, 0 registered faces). AUR-only, same as ui.geist.
-    geist-mono = { arch = "otf-geist-mono"; nixpkgs = "geist-font"; aur = true; families = [ "Geist Mono" ]; };
+    geist-mono = {
+      arch = "otf-geist-mono";
+      nixpkgs = "geist-font";
+      aur = true;
+      families = [ "Geist Mono" ];
+    };
     # Ships six independent widths (S/M/L, each plain and "DZ" -- dotted-zero); no single name is
     # THE family, so all six real ones are listed rather than picking one arbitrarily.
     meslo-nerd = {
-      arch = "ttf-meslo-nerd"; nixpkgs = "nerd-fonts.meslo-lg";
-      families = [ "MesloLGS Nerd Font" "MesloLGM Nerd Font" "MesloLGL Nerd Font" "MesloLGSDZ Nerd Font" "MesloLGMDZ Nerd Font" "MesloLGLDZ Nerd Font" ];
+      arch = "ttf-meslo-nerd";
+      nixpkgs = "nerd-fonts.meslo-lg";
+      families = [
+        "MesloLGS Nerd Font"
+        "MesloLGM Nerd Font"
+        "MesloLGL Nerd Font"
+        "MesloLGSDZ Nerd Font"
+        "MesloLGMDZ Nerd Font"
+        "MesloLGLDZ Nerd Font"
+      ];
     };
-    geist-mono-nerd = { arch = "otf-geist-mono-nerd"; nixpkgs = null; families = [ "GeistMono Nerd Font" ]; };
+    geist-mono-nerd = {
+      arch = "otf-geist-mono-nerd";
+      nixpkgs = null;
+      families = [ "GeistMono Nerd Font" ];
+    };
     # nixpkgs has no awesome-terminal-fonts. nerd-fonts.symbols-only is the equivalent by
     # PURPOSE -- a symbol/glyph-only font for shell prompts and status bars -- not the same
     # upstream project. Named here rather than left null because a host asking for prompt glyphs
@@ -96,12 +135,32 @@
     # `families` states the ARCH package's four real ones (FontAwesome/icomoon/octicons/
     # Pomodoro) -- the nixpkgs substitute's own family names were not independently verified, so
     # a NixOS host selecting this gets the packages but not this validation.
-    awesome-terminal = { arch = "awesome-terminal-fonts"; nixpkgs = "nerd-fonts.symbols-only"; families = [ "FontAwesome" "icomoon" "octicons" "Pomodoro" ]; };
-    source-code-pro = { arch = "adobe-source-code-pro-fonts"; nixpkgs = "source-code-pro"; families = [ "Source Code Pro" ]; };
-    jetbrains-mono-nerd = { arch = "ttf-jetbrains-mono-nerd"; nixpkgs = "nerd-fonts.jetbrains-mono"; families = [ "JetBrainsMono Nerd Font" ]; };
+    awesome-terminal = {
+      arch = "awesome-terminal-fonts";
+      nixpkgs = "nerd-fonts.symbols-only";
+      families = [
+        "FontAwesome"
+        "icomoon"
+        "octicons"
+        "Pomodoro"
+      ];
+    };
+    source-code-pro = {
+      arch = "adobe-source-code-pro-fonts";
+      nixpkgs = "source-code-pro";
+      families = [ "Source Code Pro" ];
+    };
+    jetbrains-mono-nerd = {
+      arch = "ttf-jetbrains-mono-nerd";
+      nixpkgs = "nerd-fonts.jetbrains-mono";
+      families = [ "JetBrainsMono Nerd Font" ];
+    };
     # families left [ ]: the family name carries the Font Awesome MAJOR VERSION ("Font Awesome 6
     # Free" vs "...7 Free"), which drifts on every upstream bump -- see this file's own header.
-    font-awesome = { arch = "otf-font-awesome"; nixpkgs = "font-awesome"; };
+    font-awesome = {
+      arch = "otf-font-awesome";
+      nixpkgs = "font-awesome";
+    };
   };
 
   # ── Document / print compatibility ──────────────────────────────────────────────────────────
@@ -109,26 +168,87 @@
   # ghostscript uses for PostScript, so a machine that prints or renders PDFs wants it even with
   # no desktop at all.
   document = {
-    liberation = { arch = "ttf-liberation"; nixpkgs = "liberation_ttf"; families = [ "Liberation Sans" "Liberation Serif" "Liberation Mono" ]; };
+    liberation = {
+      arch = "ttf-liberation";
+      nixpkgs = "liberation_ttf";
+      families = [
+        "Liberation Sans"
+        "Liberation Serif"
+        "Liberation Mono"
+      ];
+    };
     ms-core = {
-      arch = "ttf-ms-fonts"; nixpkgs = "corefonts"; aur = true;
+      arch = "ttf-ms-fonts";
+      nixpkgs = "corefonts";
+      aur = true;
       # The 11 classic core TrueType fonts; names fixed since the 1996 release, safe to pin.
-      families = [ "Andale Mono" "Arial" "Arial Black" "Comic Sans MS" "Courier New" "Georgia" "Impact" "Times New Roman" "Trebuchet MS" "Verdana" "Webdings" ];
+      families = [
+        "Andale Mono"
+        "Arial"
+        "Arial Black"
+        "Comic Sans MS"
+        "Courier New"
+        "Georgia"
+        "Impact"
+        "Times New Roman"
+        "Trebuchet MS"
+        "Verdana"
+        "Webdings"
+      ];
     };
     # gyre, not "gsfonts": nixpkgs ships the URW base35 successors under that name, and they are
     # what ghostscript actually resolves the standard PostScript families to.
     gsfonts = {
-      arch = "gsfonts"; nixpkgs = "gyre-fonts";
+      arch = "gsfonts";
+      nixpkgs = "gyre-fonts";
       # The URW base35 aliases Ghostscript has shipped under for decades.
-      families = [ "Nimbus Sans" "Nimbus Sans Narrow" "Nimbus Roman" "Nimbus Mono PS" "URW Bookman" "URW Gothic" "C059" "P052" "D050000L" "Standard Symbols PS" "Z003" ];
+      families = [
+        "Nimbus Sans"
+        "Nimbus Sans Narrow"
+        "Nimbus Roman"
+        "Nimbus Mono PS"
+        "URW Bookman"
+        "URW Gothic"
+        "C059"
+        "P052"
+        "D050000L"
+        "Standard Symbols PS"
+        "Z003"
+      ];
     };
-    dejavu = { arch = "ttf-dejavu"; nixpkgs = "dejavu_fonts"; families = [ "DejaVu Sans" "DejaVu Sans Mono" "DejaVu Serif" "DejaVu Math TeX Gyre" ]; };
+    dejavu = {
+      arch = "ttf-dejavu";
+      nixpkgs = "dejavu_fonts";
+      families = [
+        "DejaVu Sans"
+        "DejaVu Sans Mono"
+        "DejaVu Serif"
+        "DejaVu Math TeX Gyre"
+      ];
+    };
     # families = [ "Archivo" ] only: the family also ships ~40 width/weight variants (Condensed,
     # Expanded, Black, ...) not enumerated here -- see this file's own header on scope.
-    archivo = { arch = "otf-archivo"; nixpkgs = null; aur = true; families = [ "Archivo" ]; };
-    source-serif = { arch = "adobe-source-serif-fonts"; nixpkgs = "source-serif"; families = [ "Source Serif 4" ]; };
+    archivo = {
+      arch = "otf-archivo";
+      nixpkgs = null;
+      aur = true;
+      families = [ "Archivo" ];
+    };
+    source-serif = {
+      arch = "adobe-source-serif-fonts";
+      nixpkgs = "source-serif";
+      families = [ "Source Serif 4" ];
+    };
     # No nixpkgs equivalent under any of bitstream-vera-fonts / vera-fonts / ttf-bitstream-vera.
-    bitstream-vera = { arch = "ttf-bitstream-vera"; nixpkgs = null; families = [ "Bitstream Vera Sans" "Bitstream Vera Sans Mono" "Bitstream Vera Serif" ]; };
+    bitstream-vera = {
+      arch = "ttf-bitstream-vera";
+      nixpkgs = null;
+      families = [
+        "Bitstream Vera Sans"
+        "Bitstream Vera Sans Mono"
+        "Bitstream Vera Serif"
+      ];
+    };
   };
 
   # ── Unicode coverage ────────────────────────────────────────────────────────────────────────
@@ -137,23 +257,50 @@
   coverage = {
     # families left [ ]: covers 100+ scripts under names like "Noto Sans Devanagari" -- real, but
     # enumerating them buys nothing (nobody names a `defaults` value "Noto Sans Cuneiform").
-    noto = { arch = "noto-fonts"; nixpkgs = "noto-fonts"; };
+    noto = {
+      arch = "noto-fonts";
+      nixpkgs = "noto-fonts";
+    };
     noto-cjk = {
-      arch = "noto-fonts-cjk"; nixpkgs = "noto-fonts-cjk-sans";
-      families = [ "Noto Sans CJK HK" "Noto Sans CJK JP" "Noto Sans CJK KR" "Noto Sans CJK SC" "Noto Sans CJK TC" "Noto Sans Mono CJK HK" "Noto Sans Mono CJK JP" "Noto Sans Mono CJK KR" "Noto Sans Mono CJK SC" "Noto Sans Mono CJK TC" "Noto Serif CJK HK" "Noto Serif CJK JP" "Noto Serif CJK KR" "Noto Serif CJK SC" "Noto Serif CJK TC" ];
+      arch = "noto-fonts-cjk";
+      nixpkgs = "noto-fonts-cjk-sans";
+      families = [
+        "Noto Sans CJK HK"
+        "Noto Sans CJK JP"
+        "Noto Sans CJK KR"
+        "Noto Sans CJK SC"
+        "Noto Sans CJK TC"
+        "Noto Sans Mono CJK HK"
+        "Noto Sans Mono CJK JP"
+        "Noto Sans Mono CJK KR"
+        "Noto Sans Mono CJK SC"
+        "Noto Sans Mono CJK TC"
+        "Noto Serif CJK HK"
+        "Noto Serif CJK JP"
+        "Noto Serif CJK KR"
+        "Noto Serif CJK SC"
+        "Noto Serif CJK TC"
+      ];
     };
     # nixpkgs renamed noto-fonts-emoji -> noto-fonts-color-emoji (throw-aliased 2025-10-27, caught
     # live 2026-08-03 building nixosConfigurations.nixnas against a post-rename nixpkgs pin: the
     # OLD name still exists as an attribute -- so `hasAttrByPath` alone says it "resolves" -- but
     # evaluating it throws instead of returning a package. See experiments/validate-nixpkgs-names.nix's
     # own header for the validator fix this forced.
-    noto-emoji = { arch = "noto-fonts-emoji"; nixpkgs = "noto-fonts-color-emoji"; families = [ "Noto Color Emoji" ]; };
+    noto-emoji = {
+      arch = "noto-fonts-emoji";
+      nixpkgs = "noto-fonts-color-emoji";
+      families = [ "Noto Color Emoji" ];
+    };
     # nixpkgs folded noto-fonts-extra INTO noto-fonts (same throw-alias rename, same date, same
     # discovery). The two catalogue keys now point at the same nixpkgs attribute on purpose --
     # Arch still ships them as two distinct packages (noto-fonts vs noto-fonts-extra), nixpkgs no
     # longer does, and this table's job is exactly to let that be true without either platform's
     # value being wrong.
     # families left [ ]: same "too many scripts to enumerate" reasoning as `noto` above.
-    noto-extra = { arch = "noto-fonts-extra"; nixpkgs = "noto-fonts"; };
+    noto-extra = {
+      arch = "noto-fonts-extra";
+      nixpkgs = "noto-fonts";
+    };
   };
 }

@@ -8,9 +8,13 @@
   # `nixosModules.default` or `systemManagerModules.default` never fetches it.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-  outputs = { self, nixpkgs }:
+  outputs =
+    { self, nixpkgs }:
     let
-      forAllSystems = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ];
+      forAllSystems = nixpkgs.lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
       pkgsFor = system: import nixpkgs { inherit system; };
     in
     {
@@ -30,12 +34,14 @@
       # The eval-time regression net in ./checks -- see nixarch/nixram's own flake.nix comment on
       # why this must be wired into a real flake output: a suite that is written and committed but
       # unreachable from `nix flake check` reports success without evaluating a single assertion.
-      checks = forAllSystems (system:
+      checks = forAllSystems (
+        system:
         import ./checks {
           pkgs = pkgsFor system;
           nixfontModule = self.nixosModules.nixfont;
-        });
+        }
+      );
 
-      formatter = forAllSystems (system: (pkgsFor system).nixpkgs-fmt);
+      formatter = forAllSystems (system: (pkgsFor system).nixfmt-rfc-style);
     };
 }

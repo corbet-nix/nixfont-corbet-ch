@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # NixOS backend — installs via fonts.packages and writes the same fontconfig fragment.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Filter `nixfont.selected` directly -- NOT `archPackages` (that list is deliberately Arch's
   # own pacman/AUR split, e.g. `geist` is withheld from it because it needs an AUR helper on
@@ -19,18 +24,24 @@ let
   # a warning -- lib/fonts.nix is a data table, edited far less carefully than code, and a single
   # stale mapping in it should not be able to take a host down. Sibling of `unavailableOnNixos`
   # ("no mapping was ever given"): this is "a mapping was given but nixpkgs has since moved it".
-  evaluated = map
-    (f: { inherit f; try = builtins.tryEval (builtins.seq (lib.getAttrFromPath (lib.splitString "." f.nixpkgs) pkgs) true); })
-    named;
+  evaluated = map (f: {
+    inherit f;
+    try = builtins.tryEval (
+      builtins.seq (lib.getAttrFromPath (lib.splitString "." f.nixpkgs) pkgs) true
+    );
+  }) named;
   installable = map (r: r.f) (lib.filter (r: r.try.success) evaluated);
-  staleMappings = map
-    (r: "nixfont: nixpkgs attribute \"${r.f.nixpkgs}\" (catalogue arch name \"${r.f.arch}\") no longer resolves -- lib/fonts.nix's mapping is stale, most likely a nixpkgs rename")
-    (lib.filter (r: !r.try.success) evaluated);
+  staleMappings = map (
+    r:
+    "nixfont: nixpkgs attribute \"${r.f.nixpkgs}\" (catalogue arch name \"${r.f.arch}\") no longer resolves -- lib/fonts.nix's mapping is stale, most likely a nixpkgs rename"
+  ) (lib.filter (r: !r.try.success) evaluated);
 in
 {
   imports = [ ./nixfont.nix ];
   config = {
-    fonts.packages = lib.unique (map (f: lib.getAttrFromPath (lib.splitString "." f.nixpkgs) pkgs) installable);
+    fonts.packages = lib.unique (
+      map (f: lib.getAttrFromPath (lib.splitString "." f.nixpkgs) pkgs) installable
+    );
 
     # NOT environment.etc."fonts/conf.d/50-nixfont.conf" -- that was this backend's ORIGINAL
     # approach and it is broken: NixOS's own fonts.fontconfig module (nixos/modules/config/
