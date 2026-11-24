@@ -19,6 +19,11 @@ mode = "list"
 kind = "nix"
 mode = "all-systems"
 
+# Declarative repository: tracked code turns this red. The shared CI shim is the one allowed script.
+[checks.no-code]
+kind = "declarative"
+allow = [".ci/run-cached.sh"]
+
 # Pre-existing nix checks above preserved verbatim; Crow job wiring appended below.
 
 [render]
@@ -26,7 +31,7 @@ render_schema = 2
 [jobs.verify]
 scheduler = "forgejo"
 runs_on = "linux"
-checks = ["native", "list"]
+checks = ["native", "list", "no-code"]
 workflow = "ci"
 command = ["bash", ".ci/run-cached.sh"]
 
