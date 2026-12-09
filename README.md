@@ -1,43 +1,74 @@
 # nixfont
 
-A small NixOS flake module that declares fonts as a shared concern — not owned by any single
-downstream module, because fonts are consumed by four unrelated domains at once: the terminal
-wants a nerd/monospace family, the desktop UI wants a sans font, documents want metric-compatible
-families for printing, and PostScript rendering wants gsfonts. This module resolves each family
-to the right package name on each platform and generates fontconfig aliases to make sans-serif,
-serif, monospace, and emoji actually resolve to what the operator asked for.
+`nixfont` declares fonts as a shared concern: which font families a machine installs, and what
+fontconfig's generic names (`sans-serif`, `serif`, `monospace`) resolve to. It is
+platform-neutral: one policy module holds the selection and renders the fontconfig fragment, and
+two thin backends install or publish it — NixOS via `fonts.packages`, Arch / system-manager by
+publishing pacman and AUR package lists for a host reconciler.
 
-The thesis in three sentences: a desktop module that owned fonts would force headless machines
-rendering PDFs to pull in a desktop they do not have, just to get their gsfonts. A terminal module
-that owned them would force UI clients to import the terminal stack. So fonts belong to nobody
-and resolve on every machine. The useful part is not just a package list — it is generating the
-actual fontconfig XML that makes the generic family names point to the families you selected.
+Fonts are a dependency of several unrelated concerns (terminal, desktop, documents, printing) and
+belong to none of them, so this repository is one of the family of about 65 `nix*` repositories
+that each own a single concern of a NixOS fleet. Its flake takes no family repository as an
+input.
 
-## What nixfont is
+## What it does
 
-A platform-neutral NixOS module that:
+- **Selects families by group** from the catalogue in `lib/fonts.nix`: `ui`, `mono`, `document`
+  and `coverage`.
+- **Maps each catalogue key to a platform package name.** Every entry carries an Arch package
+  name (`arch`), a nixpkgs attribute path (`nixpkgs`, possibly `null`), an `aur` flag where the
+  Arch package lives in the AUR, and optionally the fontconfig family names it provides
+  (`families`).
+- **Generates fontconfig XML.** For each non-null `defaults.*` value it emits a `<prefer>` alias;
+  a non-null `defaults.emoji` is added as an `<accept>` fallback to the sans-serif, serif and
+  monospace aliases.
+- **Detects defaults nothing selected provides.** `defaults.*` values that do not match a known
+  family name of any selected entry are reported through `nixfont.unmatchedDefaults`, which both
+  backends add to their `warnings`.
+- **Suppresses Arch package conflicts.** `nixfont.archProvidedElsewhere` (plus the catalogue's own
+  `providesInstead` data) removes package names from the published lists while the family stays
+  selected.
 
-- **Selects fonts by group.** ui (interface fonts like Inter, Cantarell), mono (terminal fonts like
-  Geist Mono Nerd, Meslo Nerd), document (metric-compatible families like Liberation and gsfonts
-  for printing), and coverage (Unicode support fonts like Noto Sans).
-- **Generates fontconfig aliases.** Takes four optional defaults — sans, serif, monospace, emoji —
-  and emits actual fontconfig XML that teaches the system what `<family>sans-serif</family>` and
-  friends actually resolve to. Without this, fontconfig picks alphabetically, and you get whatever
-  it decides.
-- **Resolves to platform-specific package names.** Via `lib/fonts.nix`, each family name maps to a
-  pacman package (or AUR equivalent) and a nixpkgs attribute, or null where no equivalent exists.
+## Options
 
-It exists in three forms:
+All options live under `nixfont` in `modules/nixfont.nix`.
 
-- `nixfont.nix`: the declarative policy, selection, and fontconfig emission.
-- `modules/nixos.nix`: the NixOS backend, which installs via `fonts.packages`.
-- `modules/arch.nix`: the Arch / system-manager backend, which publishes `nixfont.archPackages`
-  and `nixfont.aurPackages` for the host's own reconciler to consume.
+| Option | Type | Default | Purpose |
+|---|---|---|---|
+| `nixfont.ui` | list of enum values from the catalogue's `ui` group | `[]` | Interface fonts to install. |
+| `nixfont.mono` | list of enum values from the catalogue's `mono` group | `[]` | Monospace / terminal fonts to install. |
+| `nixfont.document` | list of enum values from the catalogue's `document` group | `[]` | Document and print-compatibility fonts to install. |
+| `nixfont.coverage` | list of enum values from the catalogue's `coverage` group | `[]` | Unicode-coverage fonts to install. |
+| `nixfont.defaults.sans` | `null` or string | `null` | Family name that `sans-serif` resolves to. |
+| `nixfont.defaults.serif` | `null` or string | `null` | Family name that `serif` resolves to. |
+| `nixfont.defaults.monospace` | `null` or string | `null` | Family name that `monospace` resolves to. |
+| `nixfont.defaults.emoji` | `null` or string | `null` | Family added as an `<accept>` fallback to every generic alias. |
+| `nixfont.fontconfig` | `lines` | computed, read-only | The generated fontconfig XML fragment. |
+| `nixfont.selected` | list of attribute sets | computed, read-only | Resolved catalogue entries for every selected key. |
+| `nixfont.selectedFamilies` | list of strings | computed, read-only | Deduplicated `families` names of the selected entries. |
+| `nixfont.unmatchedDefaults` | list of strings | computed, read-only | One warning string per `defaults.*` value that no selected entry provides. |
+| `nixfont.archPackages` | list of strings | computed, read-only | Selected, non-AUR pacman package names. |
+| `nixfont.aurPackages` | list of strings | computed, read-only | Selected AUR package names, kept separate from `archPackages`. |
+| `nixfont.archProvidedElsewhere` | attribute set of strings | `{}` | Pacman package names provided by another package, each mapped to the reason; removed from the Arch lists. |
+| `nixfont.unavailableOnNixos` | list of strings | computed, read-only | Selected package names whose catalogue entry has no nixpkgs equivalent. |
 
-Every font is selected explicitly by the operator, never defaulted. An empty selection is a
-legitimate answer — for a machine that never reads a visual document.
+`archPackages` and `aurPackages` omit any package named in `archProvidedElsewhere` or in a selected
+entry's `providesInstead` list; the corresponding entries remain in `selected`.
 
-## Quickstart (consumer)
+## Catalogue
+
+`lib/fonts.nix` exports four groups. Selection values are the keys below.
+
+| Group | Keys |
+|---|---|
+| `ui` | `inter`, `cantarell`, `geist`, `source-sans`, `typewolf` |
+| `mono` | `geist-mono`, `meslo-nerd`, `geist-mono-nerd`, `awesome-terminal`, `source-code-pro`, `jetbrains-mono-nerd`, `font-awesome` |
+| `document` | `liberation`, `ms-core`, `gsfonts`, `dejavu`, `archivo`, `source-serif`, `bitstream-vera` |
+| `coverage` | `noto`, `noto-cjk`, `noto-emoji`, `noto-extra` |
+
+## Usage
+
+### NixOS
 
 ```nix
 # flake.nix (consumer side)
@@ -45,7 +76,7 @@ legitimate answer — for a machine that never reads a visual document.
   inputs.nixfont.url = "git+https://git.corbet.ch/corbet-nix/nixfont-corbet-ch?allRefs=1";
 
   outputs = { self, nixpkgs, nixfont, ... }: {
-    nixosConfigurations.example-host = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.host-a = nixpkgs.lib.nixosSystem {
       modules = [ nixfont.nixosModules.default ./configuration.nix ];
     };
   };
@@ -60,81 +91,97 @@ nixfont.defaults.sans = "Inter";
 nixfont.defaults.monospace = "Geist Mono";
 ```
 
-Arch / system-manager consumers import `nixfont.systemManagerModules.default`
-instead, then feed `config.nixfont.archPackages` and `config.nixfont.aurPackages`
-to the host's own reconciler
-(e.g. `nixarch.packages.pacman = config.nixfont.archPackages;`).
+The NixOS backend installs the selected packages through `fonts.packages` and contributes the
+generated fragment through `fonts.fontconfig.confPackages` as
+`etc/fonts/conf.d/50-nixfont.conf`. It adds warnings for unavailable nixpkgs attributes, for
+catalogue entries whose nixpkgs attribute no longer evaluates (a stale mapping), and for
+`nixfont.unmatchedDefaults`.
 
-## Outputs
+### Arch / system-manager
+
+```nix
+{
+  imports = [ nixfont.systemManagerModules.default ];
+
+  nixfont.ui = [ "inter" ];
+  nixfont.document = [ "liberation" ];
+  nixfont.defaults.sans = "Inter";
+
+  nixarch.packages.pacman = config.nixfont.archPackages;
+  nixarch.packages.aur = config.nixfont.aurPackages;
+}
+```
+
+The Arch backend installs nothing itself. It writes the fragment to
+`environment.etc."fonts/conf.d/50-nixfont.conf"` and publishes the package lists through the
+read-only options; the host's own reconciler consumes them. It also adds
+`nixfont.unmatchedDefaults` to `warnings`.
+
+## Flake outputs
 
 | Output | Provides |
 |---|---|
-| `nixosModules.nixfont` | Platform-neutral policy, selection, and fontconfig emission (`modules/nixfont.nix`) |
-| `nixosModules.default` / `.install` | NixOS backend — installs via `fonts.packages` (`modules/nixos.nix`) |
-| `systemManagerModules.nixfont` / `.default` | Arch backend — publishes `nixfont.archPackages` / `.aurPackages` (`modules/arch.nix`) |
-| `lib.catalogue` | The font catalogue: one entry per selectable family (`lib/fonts.nix`) |
-| `checks` | Eval-time regression tests (`nix flake check`) |
+| `nixosModules.nixfont` | Policy module: selection, resolution and fontconfig emission (`modules/nixfont.nix`). |
+| `nixosModules.default`, `nixosModules.install` | NixOS backend (`modules/nixos.nix`). |
+| `systemManagerModules.nixfont`, `systemManagerModules.default` | Arch / system-manager backend (`modules/arch.nix`). |
+| `lib.catalogue` | The catalogue from `lib/fonts.nix` (`ui`, `mono`, `document`, `coverage`). |
+| `checks.<system>` | Eval-time checks from `checks/default.nix` for `x86_64-linux` and `aarch64-linux`. |
+| `formatter.<system>` | `nixfmt-rfc-style`. |
 
-## Options
+The flake's only input is `nixpkgs` (`nixos-unstable`), used to evaluate `checks` and
+`formatter`; the modules themselves take `pkgs` from the consumer.
 
-`nixfont.ui` / `.mono` / `.document` / `.coverage` select families by catalogue
-key; `nixfont.defaults.{sans,serif,monospace,emoji}` name the fontconfig
-families those generics resolve to; `nixfont.archProvidedElsewhere` records
-pacman names some other package on the box already ships (each with its reason).
-Read-only resolution the backends consume: `nixfont.selected`,
-`.selectedFamilies`, `.unmatchedDefaults`, `.archPackages`, `.aurPackages`,
-`.unavailableOnNixos`, `.fontconfig`. Full descriptions live on the options
-themselves in `modules/nixfont.nix`.
+## Checks and tests
 
-## What it explicitly does not own
+`checks.<system>` evaluates `modules/nixfont.nix` with `lib.evalModules` and inspects the rendered
+`config.nixfont` values. The checks are assertions in `checks/default.nix`; a failure throws during
+evaluation. If all pass, the output `checks.<system>.eval-checks` is a derivation whose
+`passedCount` forces every assertion. The checks are:
 
-- **Font rendering or hinting.** How Cairo or Freetype actually draws glyphs belongs to the
-  system's fontconfig configuration and the font library's own algorithms, not here.
-- **Fontconfig beyond the four basic aliases.** This module generates `<family>sans-serif</family>`
-  precedence aliases and an emoji fallback. Deeper fontconfig tuning (antialiasing, hinting,
-  substitution chains) belongs to nixarch's per-user fontconfig or systemd's fonts.conf, not to a
-  package-list module.
-- **Per-font tuning or variant selection.** nixfont declares families, not specific weights or
-  optical sizes. If you need Geist Sans Light Weight 300, that is a user configuration question.
-- **Terminal emulation or UI toolkit defaults.** Installing a monospace font does not declare
-  which terminal will use it or which desktop environment gets which sans font by default —
-  those are other modules' concerns.
+| Check | Verifies |
+|---|---|
+| `nixpkgs-names/every-non-null-catalogue-attribute-resolves` | Every non-null `nixpkgs` path in `lib/fonts.nix` exists and can be forced. |
+| `typewolf-selected/adobe-source-sans-suppressed` | `adobe-source-sans-fonts` is absent from `archPackages` when `typewolf` is selected. |
+| `typewolf-selected/adobe-source-serif-suppressed` | `adobe-source-serif-fonts` is absent from `archPackages` when `typewolf` is selected. |
+| `typewolf-selected/bundle-itself-lands-in-aur-packages` | `ttf-google-fonts-typewolf` appears in `aurPackages`. |
+| `typewolf-selected/families-stay-selected-despite-package-suppression` | The Adobe entries remain in `selected`. |
+| `typewolf-not-selected/adobe-source-sans-present` | `adobe-source-sans-fonts` is present when `typewolf` is not selected. |
+| `typewolf-not-selected/adobe-source-serif-present` | `adobe-source-serif-fonts` is present when `typewolf` is not selected. |
+| `archProvidedElsewhere/manual-escape-hatch-still-suppresses` | A name listed in `archProvidedElsewhere` is removed from `archPackages`. |
+| `archProvidedElsewhere/baseline-without-override-keeps-it` | The same name is present without that override. |
+
+The name-resolution check imports `experiments/validate-nixpkgs-names.nix`, which loads the
+catalogue, filters entries with a non-null `nixpkgs` path, and reports the paths that do not
+resolve. That file can also be evaluated on its own with
+`nix-instantiate --eval --strict experiments/validate-nixpkgs-names.nix -A missing`.
+
+Run the suite with `nix flake check`. The checks are evaluation-only and build no VM; the
+`eval-checks` derivation is a trivial `runCommand` that records the number of passed assertions.
+
+CI selects checks through `.ci/ccid.toml`. The `verify` job runs `native` and `list` on push to
+`main`, on pull requests and on manual dispatch, using `.ci/run-cached.sh`. The `heavy` job runs
+`all-systems` on manual dispatch only.
+
+## Family integration
+
+`flake.nix` has exactly one input, `nixpkgs`, and it is used only to evaluate `checks` and
+`formatter`. This repository declares no `nix*` family repository as an input, and no sibling
+`nix*` repository lists this one as an input. A consumer wires the two backends into its own
+configuration, as shown above; the Arch example feeds `nixarch.packages.pacman` and
+`nixarch.packages.aur` from this module's read-only options.
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
-| `flake.nix` | Flake entry point: `nixosModules.default` (NixOS install), `systemManagerModules.default` (Arch publish), and `nixfont.nix` (the module). |
-| `modules/` | Platform backends: `nixos.nix` and `arch.nix`. |
-| `lib/fonts.nix` | The font catalogue: one entry per selectable family, with platform-specific package names. |
-| `checks/` | Eval-time regression tests (`nix flake check`): no build, no VM -- evaluates the module and inspects what it renders. |
-
-## Platform support
-
-**NixOS:** Full. Selections resolve to nixpkgs attributes; the NixOS backend installs via
-`fonts.packages`, and generates fontconfig XML to `/etc/fonts/conf.d/05-nixfont.conf`.
-
-**Arch / CachyOS (via system-manager):** Publishes `nixfont.archPackages` and `nixfont.aurPackages`
-for the host's reconciler to consume. Generates fontconfig XML as a plain file in `/etc/fonts/conf.d/`.
-Cannot install packages itself.
-
-## Status
-
-Implemented and checked: the policy module (`modules/nixfont.nix`), both
-backends (`modules/nixos.nix`, `modules/arch.nix`), and the catalogue
-(`lib/fonts.nix`), proven by eval-time regression tests (`checks/`, run under
-`nix flake check --no-build` — every assertion forced at evaluation, no
-build/VM checks in this repo) plus the nixpkgs name-resolution validator
-(`experiments/validate-nixpkgs-names.nix`, wired into `checks/` so a stale
-mapping fails the suite rather than waiting for someone to run the experiment
-by hand).
-
-## Related projects
-
-Part of the same independently-usable NixOS module family: [nixdev](https://github.com/corbet-nix/nixdev-corbet-ch)
-(operator tooling), [nixoffice](https://github.com/corbet-nix/nixoffice-corbet-ch) (documents half
-of a workstation), [nixprint](https://github.com/corbet-nix/nixprint-corbet-ch) (printing declared),
-and [nixram](https://github.com/corbet-nix/nixram-corbet-ch) (memory-pressure tuning).
+| `flake.nix` | Outputs: the policy and backend modules, `lib.catalogue`, `checks` and `formatter`. |
+| `modules/nixfont.nix` | Policy module: options, selection resolution, warnings and fontconfig emission. |
+| `modules/nixos.nix` | NixOS backend. |
+| `modules/arch.nix` | Arch / system-manager backend. |
+| `lib/fonts.nix` | Font catalogue: one entry per selectable family with platform package names and optional family names. |
+| `checks/default.nix` | Eval-time checks. |
+| `experiments/validate-nixpkgs-names.nix` | Validator for the catalogue's nixpkgs attribute paths. |
+| `.ci/` | CI job and check selection. |
 
 ## Licence
 
