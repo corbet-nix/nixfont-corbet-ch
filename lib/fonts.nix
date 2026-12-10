@@ -41,8 +41,8 @@
     };
     # AUR otf-geist, NOT ttf-geist. Both build the same upstream Vercel/Basement Studio family,
     # but only one of them is what fontconfig actually resolves: `fc-match Geist` ->
-    # Geist-Regular.otf (confirmed live, 2026-08-04, on a host with both ttf-geist and otf-geist
-    # installed side by side). ttf-geist was declared here for months while the OTF build quietly
+    # Geist-Regular.otf (confirmed live, on a host with both ttf-geist and otf-geist
+    # installed side by side). ttf-geist was once declared here while the OTF build quietly
     # did the rendering — a real package installed for a family that was never the one on screen.
     # There is also a `ttf-geist-variable` AUR build; deliberately NOT declared, ever: `fc-list |
     # grep -ci "geist.*variable"` returns 0 on a live host with it installed — it registers no
@@ -66,8 +66,8 @@
     # package as its worked example (it `provides` and `conflicts` with all 40 individual ttf-*
     # packages at once, adobe-source-sans-fonts included).
     # Confirmed AUR-only: `pacman -Qm` lists it installed (20260112-1) but
-    # `pacman -Si ttf-google-fonts-typewolf` finds nothing in the official repos (2026-08-07,
-    # a live host with it installed).
+    # `pacman -Si ttf-google-fonts-typewolf` finds nothing in the official repos (checked
+    # on a live host with it installed).
     # nixpkgs's own `google-fonts` attribute is the entire Google Fonts corpus (thousands of
     # families) -- a different scope, not a name-drift rename of this curated 40 -- so left null
     # rather than pointed at something far wider than what this catalogue entry means.
@@ -283,7 +283,7 @@
       ];
     };
     # nixpkgs renamed noto-fonts-emoji -> noto-fonts-color-emoji (throw-aliased 2025-10-27, caught
-    # live 2026-08-03 building nixosConfigurations.nixnas against a post-rename nixpkgs pin: the
+    # live building a real nixosConfiguration against a post-rename nixpkgs pin: the
     # OLD name still exists as an attribute -- so `hasAttrByPath` alone says it "resolves" -- but
     # evaluating it throws instead of returning a package. See experiments/validate-nixpkgs-names.nix's
     # own header for the validator fix this forced.

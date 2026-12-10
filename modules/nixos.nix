@@ -18,7 +18,7 @@ let
   # `hasAttrByPath` only proves the ATTRIBUTE exists, not that it is a usable package: nixpkgs
   # converts a renamed package to `<oldName> = throw "renamed to ...";`, which keeps the key
   # present and only breaks when the value is actually forced -- exactly what building
-  # `fonts.packages` does (caught live 2026-08-03: `noto-fonts-emoji`/`noto-fonts-extra` had both
+  # `fonts.packages` does (caught live: `noto-fonts-emoji`/`noto-fonts-extra` had both
   # been throw-aliased upstream since 2025-10-27, and `lib/fonts.nix` still pointed at the old
   # names). `tryEval` turns that from a hard failure of the WHOLE system evaluation into a skip +
   # a warning -- lib/fonts.nix is a data table, edited far less carefully than code, and a single
@@ -51,7 +51,7 @@ in
     # symlink instead of layering into it -- the etc activation script fails with a bare
     # `Permission denied` trying to place a file under a path that is itself already a symlink to
     # an immutable store tree. This never surfaced before because nothing had composed this
-    # backend onto a real nixosConfiguration until 2026-08-03 (three desktops, one font set); it
+    # backend onto a real nixosConfiguration at all (three desktops, one font set); it
     # would have broken the very first NixOS host to use it. `confPackages` is the mechanism
     # fontconfig.nix itself documents for exactly this: contribute a package containing
     # `etc/fonts/conf.d/*.conf`, and the module's own `buildEnv` merges it in correctly.

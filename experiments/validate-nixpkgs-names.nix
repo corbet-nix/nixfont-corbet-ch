@@ -9,7 +9,7 @@
 # rename: nixpkgs converted `noto-fonts-emoji`/`noto-fonts-extra` to `throw "... renamed to ..."`
 # on 2025-10-27, and the OLD name stayed present as an attribute (the throw IS the value) -- so
 # the old existence-only check said "resolves" right up until modules/nixos.nix actually built
-# `fonts.packages` and hit the throw for real (caught 2026-08-03 against a post-rename pin). A
+# `fonts.packages` and hit the throw for real (caught against a post-rename pin). A
 # `mkOption`/attrset key can exist and still not be a package; only forcing the value tells you.
 {
   nixpkgs ? <nixpkgs>,
